@@ -188,8 +188,26 @@ import '../../styles/admin.css';
         if (message) { err.textContent = message; err.hidden = false; } else err.hidden = true;
         $<HTMLInputElement>('#login-form input[name=username]').focus();
       }
-      $('#logout').addEventListener('click', () => {
-        if (dirty && !confirm('توجد تعديلات غير محفوظة. الخروج على أيّ حال؟')) return;
+      // Questions are asked in a box drawn inside the page, not with the browser's confirm() pop-up:
+      // some browsers (embedded ones, in-app previews) block pop-ups and silently answer "Cancel".
+      function ask(message: string, okLabel: string, danger = false): Promise<boolean> {
+        return new Promise((resolve) => {
+          const prev = document.activeElement as HTMLElement | null;
+          const done = (v: boolean) => { overlay.remove(); document.removeEventListener('keydown', onKey); prev?.focus(); resolve(v); };
+          const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') done(false); };
+          const ok = h('button', { type: 'button', class: danger ? 'btn danger' : 'btn', onclick: () => done(true) }, okLabel);
+          const overlay = h('div', { class: 'ask-overlay', onclick: (e: Event) => { if (e.target === overlay) done(false); } },
+            h('div', { class: 'ask-box', role: 'alertdialog', 'aria-modal': 'true', 'aria-label': message },
+              h('p', {}, message),
+              h('div', { class: 'ask-actions' }, ok, h('button', { type: 'button', class: 'btn line', onclick: () => done(false) }, 'إلغاء'))));
+          document.body.append(overlay);
+          document.addEventListener('keydown', onKey);
+          (ok as HTMLElement).focus();
+        });
+      }
+
+      $('#logout').addEventListener('click', async () => {
+        if (dirty && !(await ask('توجد تعديلات غير محفوظة. الخروج على أيّ حال؟', 'خروج دون حفظ', true))) return;
         logout();
       });
 
@@ -211,9 +229,16 @@ import '../../styles/admin.css';
       window.addEventListener('hashchange', () => {
         if (!token) return;
         if (skipNextHash) { skipNextHash = false; return; }
-        if (dirty && !confirm('توجد تعديلات غير محفوظة. المتابعة دون حفظ؟')) {
+        if (dirty) {
+          // Stay on the current page while asking; go on only if they choose to leave.
+          const target = location.hash;
           skipNextHash = true;
           location.hash = currentHash;
+          ask('توجد تعديلات غير محفوظة. المتابعة دون حفظ؟', 'المتابعة دون حفظ', true).then((leave) => {
+            if (!leave) return;
+            dirty = false;
+            location.hash = target;
+          });
           return;
         }
         route();
@@ -314,7 +339,7 @@ import '../../styles/admin.css';
           id && def.canCreate && h('button', {
             class: 'btn danger', type: 'button',
             onclick: async () => {
-              if (!confirm(`حذف «${values[def.titleField] || id}» نهائياً من الموقع؟`)) return;
+              if (!(await ask(`حذف «${values[def.titleField] || id}» نهائياً من الموقع؟`, 'حذف', true))) return;
               try {
                 await api(`/api/admin/entries/${def.name}/${id}`, { method: 'DELETE' });
                 dirty = false;
@@ -588,7 +613,12 @@ import '../../styles/admin.css';
           for (const [k, g] of Object.entries(getters)) body[k] = g();
           save.disabled = true;
           try { await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(body) }); dirty = false; toast('تمّ الحفظ.'); }
-          catch (ex: any) { if (ex?.message !== 'unauthorized') toast(ex?.data?.fields ? `خانات مطلوبة: ${ex.data.fields.join('، ')}` : 'تعذّر الحفظ.', 'err'); }
+          catch (ex: any) {
+            if (ex?.message === 'unauthorized') return;
+            const fields = ex?.data?.fields?.join('، ');
+            toast(ex?.data?.error === 'bad_link' ? `رابط غير صالح (يجب أن يبدأ بـ https://): ${fields}`
+              : fields ? `خانات مطلوبة: ${fields}` : 'تعذّر الحفظ.', 'err');
+          }
           finally { save.disabled = false; }
         });
         show(

@@ -25,16 +25,18 @@ const stripItems = [...events].reverse().map((e) => ({
 // Activity formats documented in the knowledge base (descriptions kept factual).
 const formats = ar
   ? [
-      { k: 'أيام القراءة', v: 'لقاء شهري يقدّم فيه كلّ مشارك كتاباً قرأه، بأيّ لغة، في حوالي 15 دقيقة.' },
+      { k: 'ما بعد القراءة', v: 'لقاء شهري يقدّم فيه كلّ مشارك كتاباً قرأه، بأيّ لغة، في حوالي 15 دقيقة.' },
       { k: 'لقاءات مع الكتّاب والمترجمين', v: 'حوارات مباشرة بين القرّاء وكتّاب ومترجمين حول أعمالهم.' },
-      { k: 'لقاءات شعرية', v: 'لقاءات حول الشعر، منها لقاءات مع شعراء من تونس وخارجها.' },
-      { k: 'حضور في معرض الكتاب', v: 'إدارة لقاءات أدبية في صالون سوسة الدولي للكتاب.' },
+      { k: 'لقاءات شعرية وأدائية', v: 'لقاءات حول الشعر وأدائه، منها لقاءات مع شعراء من تونس وخارجها.' },
+      { k: 'ليالي السينما والأدب الصيفية', v: 'سلسلة عروض لأفلام مقتبسة من أعمال روائية، بالشراكة مع فضاء دار بابا، لاستكشاف العلاقة بين الأدب والفنّ السابع.' },
+      { k: '⁨Readers on the shore⁩', v: 'موعد صيفي نستعير عنوانه من رواية «كافكا على الشاطئ» لهاروكي موراكامي: يذهب فيه قرّاء الجمعية إلى البحر مرفقين بكتبهم، لا من أجل القراءة فقط، بل كذلك لتمضية أوقات ممتعة مع أصدقاء الكتب.' },
     ]
   : [
-      { k: 'Journées de lecture', v: 'Une rencontre mensuelle où chacun présente en 15 minutes environ un livre lu, dans n’importe quelle langue.' },
+      { k: 'Après la lecture', v: 'Une rencontre mensuelle où chacun présente en 15 minutes environ un livre lu, dans n’importe quelle langue.' },
       { k: 'Rencontres avec des auteurs et traducteurs', v: 'Des conversations directes entre lecteurs, écrivains et traducteurs.' },
-      { k: 'Rencontres poétiques', v: 'Des rencontres autour de la poésie, avec des poètes de Tunisie et d’ailleurs.' },
-      { k: 'Au Salon du livre', v: 'Animation de rencontres littéraires au Salon international du livre de Sousse.' },
+      { k: 'Rencontres poétiques et performances', v: 'Des rencontres autour de la poésie et de sa mise en voix, avec des poètes de Tunisie et d’ailleurs.' },
+      { k: 'Nuits d’été du cinéma et de la littérature', v: 'Une série de projections de films adaptés de romans, avec l’espace Dar Baba, pour explorer le lien entre la littérature et le septième art.' },
+      { k: 'Readers on the shore', v: 'Un rendez-vous d’été dont le titre vient du roman « Kafka sur le rivage » de Haruki Murakami : les lecteurs de l’association vont à la mer avec leurs livres, pour lire mais aussi pour passer de bons moments entre amis des livres.' },
     ];
 ---
 

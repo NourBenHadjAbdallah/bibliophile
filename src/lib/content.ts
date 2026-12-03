@@ -54,4 +54,5 @@ export const eventDate = (e: Event, lang: Lang) =>
 
 export const typeKey = (e: Event) => `type_${e.data.type}` as Key;
 
-export const PLACEHOLDER = '/uploads/placeholders/books.svg';
+// Shown for any article or event that has no picture of its own: the association's logo.
+export const PLACEHOLDER = '/uploads/default-cover.webp';

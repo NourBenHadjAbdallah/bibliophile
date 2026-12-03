@@ -98,3 +98,9 @@ body.admin { min-height: 100vh; }
 html[dir=ltr] .toast { transform: translateX(-50%); }
 .toast.err { background: var(--burgundy); }
 .hint.warn { color: var(--terracotta); }
+
+/* In-page question box (replaces the browser's confirm pop-up). */
+.ask-overlay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 1rem; background: rgb(31 27 22 / .45); }
+.ask-box { width: min(26rem, 100%); background: var(--ivory); border: 1px solid var(--rule-strong); border-radius: 4px; padding: 1.5rem; box-shadow: 0 20px 50px rgb(0 0 0 / .25); }
+.ask-box p { margin: 0 0 1.25rem; font-size: 1.02rem; line-height: 1.7; }
+.ask-actions { display: flex; gap: .6rem; flex-wrap: wrap; }

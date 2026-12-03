@@ -62,6 +62,10 @@ const dict = {
     join_title: 'انضمّ إلينا',
     join_intro:
       'لمعرفة طريقة الانخراط ومواعيد اللقاءات القادمة، تابعوا حساب الجمعية على إنستغرام وراسلوها مباشرة.',
+    join_intro_form:
+      'للانخراط في الجمعية، عمّروا استمارة الانخراط. ولمعرفة مواعيد اللقاءات القادمة، تابعوا حساب الجمعية على إنستغرام.',
+    join_form_cta: 'استمارة الانخراط',
+    join_form_note: 'استمارة على Google Forms، تُفتح في صفحة جديدة.',
     instagram_cta: 'تابعونا على إنستغرام',
     contact_title: 'التواصل',
     email: 'البريد الإلكتروني',
@@ -75,6 +79,7 @@ const dict = {
     type_author: 'لقاء مع كاتب / مترجم',
     type_lecture: 'حوار أدبي',
     type_fair: 'معرض الكتاب',
+    type_cinema: 'ليالي السينما والأدب',
     type_camping: 'تخييم',
     type_other: 'نشاط',
     translation_missing: 'تفاصيل هذا اللقاء متوفّرة بالعربية.',
@@ -126,6 +131,10 @@ const dict = {
     join_title: 'Nous rejoindre',
     join_intro:
       "Pour adhérer et connaître les prochaines rencontres, suivez l'association sur Instagram et écrivez-lui directement.",
+    join_intro_form:
+      "Pour adhérer, remplissez le formulaire d'adhésion. Pour connaître les prochaines rencontres, suivez l'association sur Instagram.",
+    join_form_cta: "Formulaire d'adhésion",
+    join_form_note: "Formulaire Google Forms, s'ouvre dans un nouvel onglet.",
     instagram_cta: 'Suivez-nous sur Instagram',
     contact_title: 'Contact',
     email: 'E-mail',
@@ -139,6 +148,7 @@ const dict = {
     type_author: 'Rencontre avec un auteur / traducteur',
     type_lecture: 'Conversation littéraire',
     type_fair: 'Salon du livre',
+    type_cinema: 'Nuits du cinéma et de la littérature',
     type_camping: 'Camping',
     type_other: 'Activité',
     translation_missing: 'Le détail de cette rencontre est disponible en arabe.',

@@ -3,12 +3,14 @@ import { render } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Notice from '../components/Notice.astro';
 import { t, url, formatDate, type Lang } from '../i18n';
-import type { Article } from '../lib/content';
+import { PLACEHOLDER, type Article } from '../lib/content';
 
 interface Props { lang: Lang; article: Article }
 const { lang, article } = Astro.props;
 const d = article.data;
 const { Content } = await render(article);
+// The signature adds «بقلم» itself: drop it if the writer typed it in the name too.
+const author = d.author.replace(/^\s*(بقلم|بلقم|par)(?=[\s:،,])[\s:،,]*/i, '').trim();
 ---
 
 <Base lang={lang} path={`/articles/${article.id}`} altPath="/articles" title={d.title} description={d.excerpt} image={d.cover ?? undefined}>
@@ -26,10 +28,15 @@ const { Content } = await render(article);
         <time datetime={d.date.toISOString()}>{formatDate(lang, d.date)}</time>
         <span style="display:flex;gap:.4rem;flex-wrap:wrap">{d.tags.map((tag) => <span class="pill">{tag}</span>)}</span>
       </div>
-      {d.cover && <img class="cover" src={d.cover} alt="" decoding="async" fetchpriority="high" width="1240" height="540" />}
+      {d.cover
+        ? <img class="cover natural" src={d.cover} alt="" decoding="async" fetchpriority="high" />
+        : <img class="cover" src={PLACEHOLDER} alt="" decoding="async" fetchpriority="high" width="1240" height="540" />}
       <div class="split section" style="padding-top:1rem">
         <aside><Notice show={d.sample} text={t(lang, 'sample_banner')} /></aside>
-        <div class="prose" lang={d.lang} dir={d.lang === 'ar' ? 'rtl' : 'ltr'}><Content /></div>
+        <div class="prose" lang={d.lang} dir={d.lang === 'ar' ? 'rtl' : 'ltr'}>
+          <Content />
+          {author && <p class="signature">— {d.lang === 'fr' ? 'Par' : 'بقلم'} <strong>{author}</strong></p>}
+        </div>
       </div>
     </div>
   </article>

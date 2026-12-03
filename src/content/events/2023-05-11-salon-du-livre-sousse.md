@@ -10,7 +10,6 @@ guests_fr: "La chercheuse et autrice Olfa Youssef, le romancier Tawfiq Allawi"
 summary_ar: "يومي 11 و12 ماي 2023، أدار حلمي الشيخاوي باسم الجمعية لقاءين مع ألفة يوسف وتوفيق العلوي، بمشاركة زهرة القاضي."
 summary_fr: "Les 11 et 12 mai 2023, Helmi Cheikhawi a animé au nom de l'association deux rencontres, avec Olfa Youssef et Tawfiq Allawi, aux côtés de Zahra Kadhri."
 description_fr: "Les **11 et 12 mai 2023**, lors de la 8ᵉ édition du Salon international du livre de Sousse, **Helmi Cheikhawi**, représentant l'association, a animé une rencontre avec la chercheuse et autrice **Olfa Youssef**, puis une rencontre avec le romancier **Tawfiq Allawi**, aux côtés de **Zahra Kadhri**."
-cover: /uploads/placeholders/books.svg
 gallery: []
 sources:
   - label: "الشروق — 11 ماي 2023"

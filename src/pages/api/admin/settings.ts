@@ -23,6 +23,7 @@ export const PUT: APIRoute = async ({ request }) => {
   for (const f of SETTINGS_FIELDS) {
     const v = typeof input[f.name] === 'string' ? input[f.name].trim().slice(0, 1000) : '';
     if (f.required && !v) return json({ error: 'missing_fields', fields: [f.label] }, 422);
+    if (f.url && v && !/^https:\/\/[^\s"'<>]+$/.test(v)) return json({ error: 'bad_link', fields: [f.label] }, 422);
     current[f.name] = v;
   }
   await store.write(SETTINGS_FILE, JSON.stringify(current, null, 2) + '\n', `تعديل معلومات التواصل (${auth.user})`);

@@ -29,7 +29,7 @@ const events = defineCollection({
     // 'month' = only the month is confirmed: the site shows "May 2026" instead of a day.
     date_precision: z.enum(['day', 'month']).default('day'),
     type: z
-      .enum(['reading', 'poetry', 'author', 'lecture', 'fair', 'camping', 'other'])
+      .enum(['reading', 'poetry', 'author', 'lecture', 'fair', 'cinema', 'camping', 'other'])
       .default('other'),
     location_ar: z.string().default(''),
     location_fr: z.string().optional().nullable(),

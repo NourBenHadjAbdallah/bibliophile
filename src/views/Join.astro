@@ -7,14 +7,22 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const fr = lang === 'fr';
 const note = fr ? site.meeting_note_fr : site.meeting_note_ar;
+const form = (site as { join_form?: string }).join_form || '';
+const linkedin = (site as { linkedin?: string }).linkedin || '';
 ---
 
-<Base lang={lang} path="/join" title={t(lang, 'join_title')} description={t(lang, 'join_intro')}>
+<Base lang={lang} path="/join" title={t(lang, 'join_title')} description={t(lang, form ? 'join_intro_form' : 'join_intro')}>
   <section class="cta-band section">
     <div class="wrap">
       <h1 class="display">{t(lang, 'join_title')}</h1>
-      <p style="margin-top:1.25rem">{t(lang, 'join_intro')}</p>
+      <p style="margin-top:1.25rem">{t(lang, form ? 'join_intro_form' : 'join_intro')}</p>
       {note && <p>{note}</p>}
+      {form && (
+        <div class="join-form">
+          <a class="btn light" href={form} target="_blank" rel="noopener">{t(lang, 'join_form_cta')} <span class="arrow">↗</span></a>
+          <small>{t(lang, 'join_form_note')}</small>
+        </div>
+      )}
       <a class="big" href={site.instagram} target="_blank" rel="noopener">{t(lang, 'instagram_cta')} · <bdi dir="ltr">@bibliophilessousse</bdi> <span class="arrow">↗</span></a>
     </div>
   </section>
@@ -23,10 +31,12 @@ const note = fr ? site.meeting_note_fr : site.meeting_note_ar;
       <aside><h2 class="h2">{t(lang, 'contact_title')}</h2></aside>
       <div>
         <dl class="contact-rows">
+          {form && <div><dt>{t(lang, 'join_form_cta')}</dt><dd><a href={form} target="_blank" rel="noopener">Google Forms ↗</a></dd></div>}
           <div><dt>Instagram</dt><dd><a href={site.instagram} target="_blank" rel="noopener"><bdi dir="ltr">@bibliophilessousse</bdi> ↗</a></dd></div>
           {site.email && <div><dt>{t(lang, 'email')}</dt><dd><a href={`mailto:${site.email}`}>{site.email}</a></dd></div>}
           {site.phone && <div><dt>{t(lang, 'phone')}</dt><dd><a href={`tel:${site.phone}`} dir="ltr">{site.phone}</a></dd></div>}
-          {site.facebook && <div><dt>Facebook</dt><dd><a href={site.facebook} target="_blank" rel="noopener">Facebook ↗</a></dd></div>}
+          {site.facebook && <div><dt>Facebook</dt><dd><a href={site.facebook} target="_blank" rel="noopener">{fr ? 'Page Facebook' : 'صفحة فيسبوك'} ↗</a></dd></div>}
+          {linkedin && <div><dt>LinkedIn</dt><dd><a href={linkedin} target="_blank" rel="noopener">{fr ? 'Page LinkedIn' : 'صفحة لينكدإن'} ↗</a></dd></div>}
           <div><dt>{t(lang, 'where')}</dt><dd>{fr ? site.address_fr : site.address_ar}</dd></div>
         </dl>
         <p class="muted" style="margin-top:1.25rem;font-size:.92rem">

@@ -102,6 +102,7 @@ const ogImage = new URL(image || '/og-default.svg', Astro.site).href;
                 <li><a href={site.instagram} target="_blank" rel="noopener">Instagram ↗</a></li>
                 {site.email && <li><a href={`mailto:${site.email}`}>{site.email}</a></li>}
                 {site.facebook && <li><a href={site.facebook} target="_blank" rel="noopener">Facebook ↗</a></li>}
+                {(site as { linkedin?: string }).linkedin && <li><a href={(site as { linkedin?: string }).linkedin} target="_blank" rel="noopener">LinkedIn ↗</a></li>}
                 <li>{lang === 'fr' ? site.address_fr : site.address_ar}</li>
               </ul>
             </div>

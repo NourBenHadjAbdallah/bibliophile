@@ -8,7 +8,6 @@ location_fr: "Espace Dar Baba, médina de Sousse"
 summary_ar: "لقاء القراءة الشهري: يختار كلّ مشارك كتاباً قرأه، بأيّ لغة، ويقدّمه في حوالي 15 دقيقة."
 summary_fr: "Rencontre de lecture mensuelle : chaque participant présente en 15 minutes environ un livre lu, dans n'importe quelle langue."
 description_fr: "Chaque participant choisit un livre qu'il a lu, **dans n'importe quelle langue**, et le présente ou en discute pendant environ 15 minutes, pour faire découvrir aux autres des livres et des goûts littéraires différents. Pour cette édition, les livres de développement personnel étaient exclus. L'annonce présentait la rencontre comme une façon de réunir les lecteurs loin de l'emprise du virtuel."
-cover: /uploads/placeholders/reading-circle.svg
 gallery: []
 sources:
   - label: "الشعب نيوز — 30 أكتوبر 2025"

@@ -5,7 +5,7 @@ import Base from '../layouts/Base.astro';
 import Notice from '../components/Notice.astro';
 import Carousel from '../components/Carousel.astro';
 import { t, url, type Lang } from '../i18n';
-import { eventTitle, eventSummary, eventLocation, eventGuests, eventPartners, eventDate, typeKey, type Event } from '../lib/content';
+import { eventTitle, eventSummary, eventLocation, eventGuests, eventPartners, eventDate, typeKey, PLACEHOLDER, type Event } from '../lib/content';
 
 interface Props { lang: Lang; event: Event }
 const { lang, event } = Astro.props;
@@ -33,7 +33,7 @@ const partners = eventPartners(event, lang);
         <span><span class="k">{t(lang, 'when')}:</span><time datetime={d.date.toISOString()}>{eventDate(event, lang)}</time></span>
         {partners && <span><span class="k">{t(lang, 'partners')}:</span>{partners}</span>}
       </div>
-      {d.cover && <img class="cover" src={d.cover} alt="" decoding="async" fetchpriority="high" width="1240" height="540" />}
+      {d.cover?.includes("/posters/") ? <img class="cover poster" src={d.cover} alt={title} decoding="async" fetchpriority="high" width="1080" height="1350" /> : <img class="cover" src={d.cover || PLACEHOLDER} alt="" decoding="async" fetchpriority="high" width="1240" height="540" />}
       <div class="split" style="padding-bottom:clamp(2rem,6vw,4rem)">
         <aside>
           <Notice show={d.sample} text={t(lang, 'sample_banner')} />

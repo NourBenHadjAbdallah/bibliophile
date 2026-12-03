@@ -12,7 +12,6 @@ partners_fr: "Rosa Book Club (نادي روزا للقراءة)"
 summary_ar: "نقاش عامّ ومجاني حول ترجمة أعمال إميل سيوران، بالشراكة مع نادي روزا للقراءة."
 summary_fr: "Discussion publique et gratuite sur la traduction de l'œuvre d'Emil Cioran, avec le Rosa Book Club."
 description_fr: "Le Rosa Book Club et l'association ont organisé une discussion publique et gratuite avec le poète et traducteur **Adam Fathi** sur la traduction des œuvres d'**Emil Cioran**, à l'espace Elbirou (Bab Bhar, Sousse). La conversation était menée par **Helmi Cheikhawi**, présenté dans la publication de la Fondation Rosa Luxemburg comme président de l'association."
-cover: /uploads/placeholders/open-book.svg
 gallery: []
 sources:
   - label: "مؤسسة روزا لوكسمبورغ — 8 مارس 2024"

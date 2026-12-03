@@ -16,4 +16,8 @@ export default defineConfig({
   output: 'static',
   adapter: isDev ? undefined : netlify(),
   security: { checkOrigin: true },
+  // Dev only: prepare the dashboard's Markdown library when the server starts. Otherwise the dev
+  // server finds it on the first visit to /admin, rebuilds, and the already-open page loses its
+  // script ("504 Outdated Optimize Dep"), so the login button stops working until a reload.
+  vite: { optimizeDeps: { include: ['marked'] } },
 });

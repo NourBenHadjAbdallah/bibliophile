@@ -14,6 +14,8 @@ export interface Field {
   options?: { value: string; label: string }[];
   default?: unknown;
   dir?: 'rtl' | 'ltr';
+  /** Must be an https:// link (or empty). */
+  url?: boolean;
 }
 
 export interface CollectionDef {
@@ -41,7 +43,7 @@ export const COLLECTIONS: CollectionDef[] = [
     fields: [
       { name: 'title', label: 'العنوان', type: 'string', required: true },
       { name: 'date', label: 'التاريخ', type: 'date', required: true },
-      { name: 'author', label: 'الكاتب(ة)', type: 'string' },
+      { name: 'author', label: 'الكاتب(ة)', type: 'string', hint: 'الاسم فقط (مثلاً: سلمى بن علي). يظهر في آخر المقال كتوقيع «— بقلم سلمى بن علي».' },
       {
         name: 'lang', label: 'لغة المقال', type: 'select', default: 'ar',
         options: [{ value: 'ar', label: 'العربية' }, { value: 'fr', label: 'Français' }],
@@ -77,6 +79,7 @@ export const COLLECTIONS: CollectionDef[] = [
           { value: 'author', label: 'لقاء مع كاتب / مترجم' },
           { value: 'lecture', label: 'حوار أدبي / محاضرة' },
           { value: 'fair', label: 'معرض الكتاب' },
+          { value: 'cinema', label: 'عرض سينمائي (ليالي السينما)' },
           { value: 'camping', label: 'تخييم' },
           { value: 'other', label: 'نشاط آخر' },
         ],
@@ -114,9 +117,14 @@ export const COLLECTIONS: CollectionDef[] = [
 
 export const SETTINGS_FILE = 'src/data/site.json';
 export const SETTINGS_FIELDS: Field[] = [
-  { name: 'instagram', label: 'رابط إنستغرام', type: 'string', dir: 'ltr', required: true },
+  { name: 'instagram', label: 'رابط إنستغرام', type: 'string', dir: 'ltr', required: true, url: true },
+  {
+    name: 'join_form', label: 'رابط استمارة الانخراط (Google Forms)', type: 'string', dir: 'ltr', url: true,
+    hint: 'يظهر زرّ «استمارة الانخراط» في صفحة «انضمّ إلينا». اتركوه فارغاً لإخفاء الزرّ.',
+  },
   { name: 'email', label: 'البريد الإلكتروني', type: 'string', dir: 'ltr' },
-  { name: 'facebook', label: 'رابط فيسبوك', type: 'string', dir: 'ltr' },
+  { name: 'facebook', label: 'رابط صفحة فيسبوك', type: 'string', dir: 'ltr', url: true, hint: 'اتركوه فارغاً لإخفائه من الموقع.' },
+  { name: 'linkedin', label: 'رابط صفحة لينكدإن', type: 'string', dir: 'ltr', url: true, hint: 'اتركوه فارغاً إلى حين إنشاء الصفحة.' },
   { name: 'phone', label: 'الهاتف', type: 'string', dir: 'ltr' },
   { name: 'address_ar', label: 'العنوان', type: 'string' },
   { name: 'address_fr', label: 'Adresse (français)', type: 'string', dir: 'ltr' },
