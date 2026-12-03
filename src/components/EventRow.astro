@@ -1,0 +1,19 @@
+---
+import { url, t, type Lang } from '../i18n';
+import { PLACEHOLDER, eventTitle, eventLocation, eventDate, typeKey, type Event } from '../lib/content';
+
+interface Props { event: Event; lang: Lang }
+const { event, lang } = Astro.props;
+const d = event.data;
+---
+
+<article class="row" data-date={d.date.toISOString()}>
+  <span class="date"><time datetime={d.date.toISOString()}>{eventDate(event, lang)}</time></span>
+  <img src={d.cover || d.gallery[0] || PLACEHOLDER} alt="" loading="lazy" decoding="async" width="240" height="180" />
+  <div class="body">
+    <span class="pill">{t(lang, typeKey(event))}</span>
+    <h3><a href={url(lang, `/events/${event.id}`)}>{eventTitle(event, lang)}</a></h3>
+  </div>
+  <span class="place">{eventLocation(event, lang) || t(lang, 'tba')}</span>
+  <span class="go arrow" aria-hidden="true">↗</span>
+</article>

@@ -1,0 +1,617 @@
+---
+// Editors' dashboard. Login with username + password → the API returns a JWT that is kept
+// in memory only (no cookies, no localStorage, no sessionStorage). Reloading or closing the
+// page ends the session. The page and the API are served with "no-store" headers.
+import '@fontsource/ibm-plex-sans-arabic/400.css';
+import '@fontsource/ibm-plex-sans-arabic/500.css';
+import '@fontsource/ibm-plex-sans-arabic/600.css';
+import '../../styles/global.css';
+import '../../styles/admin.css';
+---
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta name="referrer" content="no-referrer" />
+    <title>لوحة التحرير — جمعية عشّاق الكتب بسوسة</title>
+    <link rel="icon" href="/favicon.png" type="image/png" />
+  </head>
+  <body class="admin">
+    <section id="login-view" class="login">
+      <form id="login-form" class="login-box" autocomplete="on" novalidate>
+        <img src="/logo.png" alt="" width="84" height="84" />
+        <p class="eyebrow">جمعية عشّاق الكتب بسوسة</p>
+        <h1 class="display">لوحة التحرير</h1>
+        <label class="field">
+          <span>اسم المستخدم</span>
+          <input name="username" autocomplete="username" required dir="ltr" autocapitalize="off" spellcheck="false" />
+        </label>
+        <label class="field">
+          <span>كلمة السرّ</span>
+          <input name="password" type="password" autocomplete="current-password" required dir="ltr" />
+        </label>
+        <p class="form-error" id="login-error" role="alert" hidden></p>
+        <button class="btn" type="submit" id="login-btn">دخول</button>
+        <p class="muted small-note">لا يُحفظ أيّ شيء على هذا الجهاز: تنتهي الجلسة عند إغلاق الصفحة أو تحديثها، أو بعد ساعتين.</p>
+        <a class="link-caps" href="/">العودة إلى الموقع</a>
+      </form>
+    </section>
+
+    <div id="app-view" hidden>
+      <header class="site-header">
+        <div class="wrap header-inner">
+          <a class="brand" href="#/articles">
+            <img src="/logo.png" alt="" width="42" height="42" />
+            <span class="brand-name">لوحة التحرير<span class="brand-sub">جمعية عشّاق الكتب بسوسة</span></span>
+          </a>
+          <nav class="nav" id="admin-nav" aria-label="أقسام لوحة التحرير">
+            <a href="#/articles" data-tab="articles">المقالات</a>
+            <a href="#/events" data-tab="events">اللقاءات</a>
+            <a href="#/pages" data-tab="pages">صفحات الموقع</a>
+            <a href="#/settings" data-tab="settings">التواصل</a>
+            <a href="/" target="_blank" rel="noopener" class="lang">الموقع ↗</a>
+          </nav>
+        </div>
+      </header>
+      <div class="wrap session-bar">
+        <span><span class="k">المستخدم:</span> <bdi id="who"></bdi></span>
+        <span id="storage-note"></span>
+        <span><span class="k">تنتهي الجلسة بعد:</span> <span id="countdown" dir="ltr">—</span></span>
+        <button type="button" class="as-link" id="logout">خروج</button>
+      </div>
+      <main id="view" class="wrap admin-main" tabindex="-1"></main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script>
+      import { marked } from 'marked';
+      import { SETTINGS_FIELDS, getCollectionDef, type Field, type CollectionDef } from '../../lib/admin-schema';
+
+      // ——— Session: the JWT lives only in this variable, never in storage or cookies. ———
+      let token: string | null = null;
+      let expiresAt = 0;
+      let timer: number | undefined;
+      let storageMode = 'files';
+      let dirty = false;
+      let currentHash = '';
+      let skipNextHash = false;
+
+      const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
+      const loginView = $('#login-view');
+      const appView = $('#app-view');
+      const view = $('#view');
+
+      type Wrap = (control: HTMLElement) => HTMLElement;
+
+      const show = (...nodes: any[]) => view.replaceChildren(...nodes.flat().filter((n) => n !== false && n != null && n !== ''));
+
+      function h(tag: string, attrs: Record<string, any> = {}, ...children: any[]): HTMLElement {
+        const el = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          if (v === undefined || v === null || v === false) continue;
+          if (k === 'class') el.className = v;
+          else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+          else if (k === 'value') (el as HTMLInputElement).value = v;
+          else el.setAttribute(k, v === true ? '' : String(v));
+        }
+        for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : String(c));
+        return el;
+      }
+
+      let toastTimer: number | undefined;
+      function toast(msg: string, kind: 'ok' | 'err' = 'ok') {
+        const t = $('#toast');
+        t.textContent = msg;
+        t.className = `toast ${kind}`;
+        t.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => (t.hidden = true), 4500);
+      }
+
+      async function api(path: string, init: RequestInit = {}) {
+        const res = await fetch(path, {
+          ...init,
+          cache: 'no-store',
+          credentials: 'omit',
+          headers: {
+            ...(init.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        });
+        if (res.status === 401 && token) {
+          logout('انتهت الجلسة. سجّلوا الدخول من جديد.');
+          throw new Error('unauthorized');
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw Object.assign(new Error(data.error || 'error'), { status: res.status, data });
+        return data;
+      }
+
+      // ——— Login / logout ———
+      $('#login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget as HTMLFormElement;
+        const userInput = form.elements.namedItem('username') as HTMLInputElement;
+        const passInput = form.elements.namedItem('password') as HTMLInputElement;
+        const err = $('#login-error');
+        const btn = $<HTMLButtonElement>('#login-btn');
+        err.hidden = true;
+        const username = userInput.value.trim();
+        const password = passInput.value;
+        if (!username || !password) { err.textContent = 'أدخلوا اسم المستخدم وكلمة السرّ.'; err.hidden = false; return; }
+        btn.disabled = true; btn.textContent = '…';
+        try {
+          const data = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+          token = data.token;
+          expiresAt = Date.now() + data.expiresIn * 1000;
+          passInput.value = '';
+          const me = await api('/api/admin/me');
+          storageMode = me.storage;
+          $('#who').textContent = data.user;
+          $('#storage-note').replaceChildren(h('span', { class: 'pill dot' },
+            storageMode === 'github' ? 'الحفظ على GitHub — يظهر التغيير في الموقع خلال دقيقة أو دقيقتين' : 'الحفظ في ملفات المشروع (تشغيل محلي)'));
+          loginView.hidden = true;
+          appView.hidden = false;
+          startCountdown();
+          if (!location.hash || location.hash === '#') location.hash = '#/articles';
+          else route();
+        } catch (ex: any) {
+          const code = ex?.data?.error;
+          err.textContent =
+            code === 'invalid_credentials' ? 'اسم المستخدم أو كلمة السرّ غير صحيحة.' :
+            code === 'too_many_attempts' ? 'محاولات كثيرة. أعيدوا المحاولة بعد 15 دقيقة.' :
+            code === 'not_configured' ? 'لم يُضبط أيّ حساب بعد على الخادم (ADMIN_USERS و JWT_SECRET).' :
+            'تعذّر الاتصال بالخادم.';
+          err.hidden = false;
+        } finally {
+          btn.disabled = false; btn.textContent = 'دخول';
+        }
+      });
+
+      function logout(message?: string) {
+        token = null;
+        expiresAt = 0;
+        clearInterval(timer);
+        dirty = false;
+        show();
+        appView.hidden = true;
+        loginView.hidden = false;
+        history.replaceState(null, '', location.pathname);
+        currentHash = '';
+        const err = $('#login-error');
+        if (message) { err.textContent = message; err.hidden = false; } else err.hidden = true;
+        $<HTMLInputElement>('#login-form input[name=username]').focus();
+      }
+      $('#logout').addEventListener('click', () => {
+        if (dirty && !confirm('توجد تعديلات غير محفوظة. الخروج على أيّ حال؟')) return;
+        logout();
+      });
+
+      function startCountdown() {
+        clearInterval(timer);
+        const tick = () => {
+          const left = expiresAt - Date.now();
+          if (left <= 0) return logout('انتهت مدّة الجلسة (ساعتان). سجّلوا الدخول من جديد.');
+          const m = Math.ceil(left / 60000);
+          $('#countdown').textContent = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+        };
+        tick();
+        timer = window.setInterval(tick, 15000);
+      }
+
+      window.addEventListener('beforeunload', (e) => { if (token && dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+      // ——— Router (#/section[/id]) ———
+      window.addEventListener('hashchange', () => {
+        if (!token) return;
+        if (skipNextHash) { skipNextHash = false; return; }
+        if (dirty && !confirm('توجد تعديلات غير محفوظة. المتابعة دون حفظ؟')) {
+          skipNextHash = true;
+          location.hash = currentHash;
+          return;
+        }
+        route();
+      });
+
+      function setTab(name: string) {
+        document.querySelectorAll<HTMLElement>('#admin-nav a[data-tab]').forEach((a) => {
+          if (a.dataset.tab === name) a.setAttribute('aria-current', 'page');
+          else a.removeAttribute('aria-current');
+        });
+      }
+
+      async function route() {
+        dirty = false;
+        currentHash = location.hash;
+        const [, section = 'articles', id] = location.hash.replace(/^#/, '').split('/');
+        setTab(section);
+        show(h('p', { class: 'muted loading' }, 'جارٍ التحميل…'));
+        try {
+          if (section === 'settings') await renderSettings();
+          else {
+            const def = getCollectionDef(section);
+            if (!def) { location.hash = '#/articles'; return; }
+            if (id) await renderEditor(def, id === 'new' ? null : id);
+            else await renderList(def);
+          }
+          window.scrollTo(0, 0);
+          view.focus({ preventScroll: true });
+        } catch (ex: any) {
+          if (ex?.message !== 'unauthorized') show(h('p', { class: 'form-error' }, 'تعذّر تحميل البيانات.'));
+        }
+      }
+
+      // ——— List ———
+      const fmtDate = (v: string | null) => {
+        if (!v) return '';
+        const d = new Date(v);
+        return isNaN(d.valueOf()) ? v : new Intl.DateTimeFormat('ar-TN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Tunis' }).format(d);
+      };
+
+      async function renderList(def: CollectionDef) {
+        const { items, canCreate } = await api(`/api/admin/entries/${def.name}`);
+        show(
+          h('div', { class: 'page-title' },
+            h('h1', { class: 'display' }, def.label),
+            canCreate && h('a', { class: 'btn', href: `#/${def.name}/new` }, `+ ${def.singular} جديد`),
+          ),
+          h('div', { class: 'meta-row' }, h('span', { class: 'muted' }, `${items.length} عنصر`)),
+          items.length
+            ? h('div', { class: 'admin-rows' }, items.map((it: any) =>
+                h('a', { class: 'admin-row', href: `#/${def.name}/${it.id}` },
+                  h('span', { class: 'date' }, fmtDate(it.date)),
+                  h('span', { class: 'title', dir: 'auto' }, it.title || it.id),
+                  h('span', { class: 'flags' },
+                    it.draft && h('span', { class: 'pill' }, 'مسودّة'),
+                    it.sample && h('span', { class: 'pill' }, 'مثال')),
+                  h('span', { class: 'go' }, 'تعديل ←'),
+                )))
+            : h('p', { class: 'empty' }, 'لا يوجد محتوى بعد.'),
+        );
+      }
+
+      // ——— Editor ———
+      function emptyValue(f: Field) {
+        if (f.default !== undefined) return f.default;
+        if (f.type === 'boolean') return false;
+        if (['tags', 'gallery', 'sources'].includes(f.type)) return [];
+        return '';
+      }
+
+      async function renderEditor(def: CollectionDef, id: string | null) {
+        let values: Record<string, any> = {};
+        let sample = false;
+        if (id) ({ values, sample } = await api(`/api/admin/entries/${def.name}/${id}`));
+        else {
+          for (const f of def.fields) values[f.name] = emptyValue(f);
+          if (def.dateField) {
+            const tunisNow = new Date(Date.now() + 3600_000).toISOString();
+            const type = def.fields.find((f) => f.name === def.dateField)?.type;
+            values[def.dateField] = type === 'datetime' ? tunisNow.slice(0, 11) + '18:00' : tunisNow.slice(0, 10);
+          }
+        }
+
+        const getters: Record<string, () => any> = {};
+        const form = h('form', { class: 'editor', novalidate: true });
+        form.addEventListener('input', () => (dirty = true));
+        form.addEventListener('change', () => (dirty = true));
+        for (const f of def.fields) {
+          const { el, get } = fieldControl(f, values[f.name]);
+          getters[f.name] = get;
+          form.append(el);
+        }
+
+        const save = h('button', { class: 'btn', type: 'submit' }, 'حفظ ونشر') as HTMLButtonElement;
+        form.append(h('div', { class: 'action-bar' },
+          save,
+          h('a', { class: 'btn line', href: `#/${def.name}` }, 'رجوع'),
+          id && def.canCreate && h('button', {
+            class: 'btn danger', type: 'button',
+            onclick: async () => {
+              if (!confirm(`حذف «${values[def.titleField] || id}» نهائياً من الموقع؟`)) return;
+              try {
+                await api(`/api/admin/entries/${def.name}/${id}`, { method: 'DELETE' });
+                dirty = false;
+                toast('تمّ الحذف.');
+                location.hash = `#/${def.name}`;
+              } catch (ex: any) { if (ex?.message !== 'unauthorized') toast('تعذّر الحذف.', 'err'); }
+            },
+          }, 'حذف'),
+        ));
+
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const body: Record<string, any> = {};
+          for (const [k, g] of Object.entries(getters)) body[k] = g();
+          save.disabled = true; save.textContent = 'جارٍ الحفظ…';
+          try {
+            const res = await api(id ? `/api/admin/entries/${def.name}/${id}` : `/api/admin/entries/${def.name}`, {
+              method: id ? 'PUT' : 'POST', body: JSON.stringify(body),
+            });
+            dirty = false;
+            toast(storageMode === 'github' ? 'تمّ الحفظ. سيظهر في الموقع خلال دقيقة أو دقيقتين.' : 'تمّ الحفظ.');
+            if (!id && res.id) location.hash = `#/${def.name}/${res.id}`;
+          } catch (ex: any) {
+            if (ex?.message === 'unauthorized') return;
+            const fields = ex?.data?.fields;
+            toast(fields ? `خانات مطلوبة: ${fields.join('، ')}` : 'تعذّر الحفظ.', 'err');
+          } finally {
+            save.disabled = false; save.textContent = 'حفظ ونشر';
+          }
+        });
+
+        show(
+          h('a', { class: 'link-caps', href: `#/${def.name}` }, `→ ${def.label}`),
+          h('div', { class: 'page-title' }, h('h1', { class: 'display', dir: 'auto' }, id ? String(values[def.titleField] || def.singular) : `${def.singular} جديد`)),
+          sample && h('p', { class: 'notice' }, 'هذا محتوى تجريبي (مثال). عدّلوه بمحتوى حقيقي أو احذفوه.'),
+          form,
+        );
+      }
+
+      // ——— Field controls ———
+      function fieldControl(f: Field, value: any): { el: HTMLElement; get: () => any } {
+        const wrap: Wrap = (control) =>
+          h('div', { class: `field f-${f.type}` },
+            h('label', { for: `f-${f.name}` }, f.label, f.required && h('span', { class: 'req' }, ' *')),
+            control, f.hint && h('small', { class: 'hint' }, f.hint));
+
+        switch (f.type) {
+          case 'text': {
+            const el = h('textarea', { id: `f-${f.name}`, rows: 3, dir: f.dir }) as HTMLTextAreaElement;
+            el.value = value ?? '';
+            return { el: wrap(el), get: () => el.value };
+          }
+          case 'markdown': return markdownControl(f, value ?? '', wrap);
+          case 'date':
+          case 'datetime': {
+            const el = h('input', { id: `f-${f.name}`, type: f.type === 'date' ? 'date' : 'datetime-local', value: value ?? '', dir: 'ltr', required: f.required }) as HTMLInputElement;
+            return { el: wrap(el), get: () => el.value };
+          }
+          case 'select': {
+            const el = h('select', { id: `f-${f.name}` }, (f.options ?? []).map((o) => h('option', { value: o.value }, o.label))) as HTMLSelectElement;
+            el.value = value || (f.default as string) || '';
+            return { el: wrap(el), get: () => el.value };
+          }
+          case 'boolean': {
+            const el = h('input', { id: `f-${f.name}`, type: 'checkbox' }) as HTMLInputElement;
+            el.checked = !!value;
+            return { el: h('div', { class: 'field f-boolean' }, h('label', { class: 'check' }, el, f.label)), get: () => el.checked };
+          }
+          case 'tags': {
+            const el = h('input', { id: `f-${f.name}`, value: (Array.isArray(value) ? value : []).join('، ') }) as HTMLInputElement;
+            return { el: wrap(el), get: () => el.value };
+          }
+          case 'image': return imageControl(value ?? '', wrap);
+          case 'gallery': return galleryControl(Array.isArray(value) ? value : [], wrap);
+          case 'sources': return sourcesControl(Array.isArray(value) ? value : [], wrap);
+          default: {
+            const el = h('input', { id: `f-${f.name}`, value: value ?? '', dir: f.dir, required: f.required }) as HTMLInputElement;
+            return { el: wrap(el), get: () => el.value };
+          }
+        }
+      }
+
+      /** The preview only shows the member's own text, but strip anything executable anyway. */
+      function cleanHtml(html: string) {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        doc.querySelectorAll('script,iframe,object,embed,style,link,meta,form').forEach((n) => n.remove());
+        doc.querySelectorAll('*').forEach((n) => [...n.attributes].forEach((a) => {
+          if (/^on/i.test(a.name) || /^\s*(javascript|data):/i.test(a.value)) n.removeAttribute(a.name);
+        }));
+        return doc.body.innerHTML;
+      }
+
+      const IMAGE_TYPES = 'image/jpeg,image/png,image/webp,image/gif';
+
+      function markdownControl(f: Field, value: string, wrap: Wrap) {
+        const ta = h('textarea', { id: `f-${f.name}`, rows: 14, dir: f.dir, class: 'md' }) as HTMLTextAreaElement;
+        ta.value = value;
+        const preview = h('div', { class: 'prose md-preview', dir: f.dir ?? 'rtl', hidden: true });
+        const insert = (before: string, after = '', placeholder = 'نص') => {
+          const { selectionStart: s, selectionEnd: e, value: v } = ta;
+          const sel = v.slice(s, e) || placeholder;
+          ta.setRangeText(before + sel + after, s, e, 'end');
+          ta.focus(); dirty = true;
+        };
+        const line = (prefix: string) => {
+          const s = ta.value.lastIndexOf('\n', ta.selectionStart - 1) + 1;
+          ta.setRangeText(prefix, s, s, 'end'); ta.focus(); dirty = true;
+        };
+        const tabWrite = h('button', { type: 'button', class: 'tab on' }, 'كتابة');
+        const tabPrev = h('button', { type: 'button', class: 'tab' }, 'معاينة');
+        tabWrite.addEventListener('click', () => { ta.hidden = false; preview.hidden = true; tabWrite.classList.add('on'); tabPrev.classList.remove('on'); });
+        tabPrev.addEventListener('click', async () => {
+          const html = cleanHtml(await marked.parse(ta.value || '…'));
+          preview.innerHTML = html;
+          preview.querySelectorAll('img').forEach((img) => { const src = img.getAttribute('src') ?? ''; img.src = srcFor(src); });
+          ta.hidden = true; preview.hidden = false; tabPrev.classList.add('on'); tabWrite.classList.remove('on');
+        });
+        const imgInput = h('input', { type: 'file', accept: IMAGE_TYPES, hidden: true }) as HTMLInputElement;
+        imgInput.addEventListener('change', async () => {
+          const file = imgInput.files?.[0]; if (!file) return;
+          const url = await upload(file); imgInput.value = '';
+          if (url) insert('\n![', `](${url})\n`, 'وصف الصورة');
+        });
+        const tb = (label: string, title: string, fn: () => void) => h('button', { type: 'button', title, 'aria-label': title, onclick: fn }, label);
+        const toolbar = h('div', { class: 'md-toolbar' },
+          tabWrite, tabPrev, h('span', { class: 'sep' }),
+          tb('عنوان', 'عنوان فرعي', () => line('## ')),
+          tb('B', 'خطّ عريض', () => insert('**', '**')),
+          tb('I', 'خطّ مائل', () => insert('*', '*')),
+          tb('“ ”', 'اقتباس', () => line('> ')),
+          tb('•', 'قائمة', () => line('- ')),
+          tb('رابط', 'رابط', () => insert('[', '](https://)', 'نص الرابط')),
+          tb('صورة', 'إدراج صورة', () => imgInput.click()),
+          imgInput,
+        );
+        return { el: wrap(h('div', { class: 'md-box' }, toolbar, ta, preview)), get: () => ta.value };
+      }
+
+      // Online, a new upload only appears on the site after the next rebuild: show the local copy meanwhile.
+      const localPreviews = new Map<string, string>();
+      const srcFor = (url: string) => localPreviews.get(url) ?? url;
+
+      // Photos straight from a phone are 3–5 MB. Before uploading, shrink them to at most 1600 px and
+      // WebP (JPEG where the browser cannot write WebP): about 200–400 KB, so pages stay fast and the
+      // repository stays small. GIFs are left as they are (they may be animated).
+      const MAX_SIDE = 1600;
+      async function shrinkImage(file: File): Promise<File> {
+        if (file.type === 'image/gif' || !/^image\//.test(file.type)) return file;
+        let bitmap: ImageBitmap;
+        try { bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+        catch { return file; } // the browser cannot read it: let the server decide
+        const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+        const w = Math.round(bitmap.width * scale), hgt = Math.round(bitmap.height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = hgt;
+        const ctx = canvas.getContext('2d')!;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(bitmap, 0, 0, w, hgt);
+        bitmap.close();
+        const toBlob = (type: string, q: number) => new Promise<Blob | null>((r) => canvas.toBlob(r, type, q));
+        let blob = await toBlob('image/webp', 0.8);
+        if (!blob || blob.type !== 'image/webp') blob = await toBlob('image/jpeg', 0.82);
+        if (!blob) return file;
+        // A small, already-optimised image can come out bigger: then keep the original.
+        if (blob.size >= file.size && scale === 1) return file;
+        const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
+        return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.' + ext, { type: blob.type });
+      }
+
+      async function upload(original: File): Promise<string | null> {
+        if (original.size > 40 * 1024 * 1024) { toast('الملف كبير جدّاً (أكثر من 40 ميغابايت).', 'err'); return null; }
+        toast('جارٍ تجهيز الصورة…');
+        const file = await shrinkImage(original);
+        if (file.size > 3 * 1024 * 1024) { toast('الصورة أكبر من 3 ميغابايت حتى بعد التصغير. جرّبوا صورة أخرى.', 'err'); return null; }
+        const fd = new FormData(); fd.append('file', file);
+        toast('جارٍ رفع الصورة…');
+        try {
+          const { url } = await api('/api/admin/upload', { method: 'POST', body: fd });
+          localPreviews.set(url, URL.createObjectURL(file));
+          toast('تمّ رفع الصورة.');
+          dirty = true;
+          return url;
+        } catch (ex: any) {
+          if (ex?.message !== 'unauthorized')
+            toast(ex?.data?.error === 'unsupported_type' ? 'نوع الملف غير مدعوم (JPG أو PNG أو WebP).' : 'تعذّر رفع الصورة.', 'err');
+          return null;
+        }
+      }
+
+      function imageControl(value: string, wrap: Wrap) {
+        let current = value;
+        const img = h('img', { alt: '', class: 'thumb' }) as HTMLImageElement;
+        const input = h('input', { type: 'file', accept: IMAGE_TYPES, hidden: true }) as HTMLInputElement;
+        const choose = h('button', { type: 'button', class: 'btn line small', onclick: () => input.click() }, 'اختيار صورة');
+        const remove = h('button', { type: 'button', class: 'btn line small' }, 'إزالة');
+        const paint = () => { img.hidden = !current; if (current) img.src = srcFor(current); remove.hidden = !current; };
+        remove.addEventListener('click', () => { current = ''; dirty = true; paint(); });
+        input.addEventListener('change', async () => {
+          const file = input.files?.[0]; if (!file) return;
+          const url = await upload(file); input.value = '';
+          if (url) { current = url; paint(); }
+        });
+        paint();
+        return { el: wrap(h('div', { class: 'image-box' }, img, h('div', { class: 'row-actions' }, choose, remove, input))), get: () => current };
+      }
+
+      function galleryControl(value: string[], wrap: Wrap) {
+        const items = [...value];
+        const grid = h('div', { class: 'gallery-edit' });
+        const input = h('input', { type: 'file', accept: IMAGE_TYPES, multiple: true, hidden: true }) as HTMLInputElement;
+        const count = h('small', { class: 'hint' });
+        const paint = () => {
+          grid.replaceChildren(...items.map((src, i) =>
+            h('figure', {},
+              h('img', { src: srcFor(src), alt: '' }),
+              h('button', { type: 'button', class: 'x', 'aria-label': 'إزالة الصورة', onclick: () => { items.splice(i, 1); dirty = true; paint(); } }, '×'))));
+          count.textContent = items.length > 5
+            ? `${items.length} صور — يُنصح بأفضل 5 صور فقط حتى تبقى الصفحة سريعة. ضعوا رابط الألبوم الكامل في «المصادر».`
+            : items.length ? `${items.length} / 5 صور` : '';
+          count.classList.toggle('warn', items.length > 5);
+        };
+        input.addEventListener('change', async () => {
+          const files = Array.from(input.files ?? []);
+          for (const [n, file] of files.entries()) {
+            if (files.length > 1) toast(`صورة ${n + 1} من ${files.length}…`);
+            const url = await upload(file);
+            if (url) { items.push(url); paint(); }
+          }
+          input.value = ''; paint();
+        });
+        paint();
+        const add = h('button', { type: 'button', class: 'btn line small', onclick: () => input.click() }, '+ إضافة صور');
+        return { el: wrap(h('div', {}, grid, count, h('div', { class: 'row-actions' }, add, input))), get: () => items };
+      }
+
+      function sourcesControl(value: { label: string; url: string }[], wrap: Wrap) {
+        const list = h('div', { class: 'sources-edit' });
+        const addRow = (s = { label: '', url: '' }) => {
+          const row = h('div', { class: 'src-row' },
+            h('input', { placeholder: 'اسم المصدر', value: s.label, 'data-k': 'label' }),
+            h('input', { placeholder: 'https://…', value: s.url, dir: 'ltr', 'data-k': 'url' }),
+            h('button', { type: 'button', class: 'x', 'aria-label': 'حذف المصدر', onclick: () => { row.remove(); dirty = true; } }, '×'));
+          list.append(row);
+        };
+        value.forEach(addRow);
+        const add = h('button', { type: 'button', class: 'btn line small', onclick: () => addRow() }, '+ إضافة مصدر');
+        return {
+          el: wrap(h('div', {}, list, h('div', { class: 'row-actions' }, add))),
+          get: () => [...list.querySelectorAll('.src-row')].map((r) => ({
+            label: (r.querySelector('[data-k=label]') as HTMLInputElement).value,
+            url: (r.querySelector('[data-k=url]') as HTMLInputElement).value,
+          })),
+        };
+      }
+
+      // ——— Contact settings ———
+      async function renderSettings() {
+        const { values } = await api('/api/admin/settings');
+        const getters: Record<string, () => any> = {};
+        const form = h('form', { class: 'editor', novalidate: true });
+        form.addEventListener('input', () => (dirty = true));
+        for (const f of SETTINGS_FIELDS) {
+          const { el, get } = fieldControl(f, values[f.name] ?? '');
+          getters[f.name] = get; form.append(el);
+        }
+        const save = h('button', { class: 'btn', type: 'submit' }, 'حفظ') as HTMLButtonElement;
+        form.append(h('div', { class: 'action-bar' }, save));
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const body: Record<string, any> = {};
+          for (const [k, g] of Object.entries(getters)) body[k] = g();
+          save.disabled = true;
+          try { await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(body) }); dirty = false; toast('تمّ الحفظ.'); }
+          catch (ex: any) { if (ex?.message !== 'unauthorized') toast(ex?.data?.fields ? `خانات مطلوبة: ${ex.data.fields.join('، ')}` : 'تعذّر الحفظ.', 'err'); }
+          finally { save.disabled = false; }
+        });
+        show(
+          h('div', { class: 'page-title' }, h('h1', { class: 'display' }, 'معلومات التواصل')),
+          h('p', { class: 'muted' }, 'تظهر في أسفل كلّ صفحة وفي صفحة «انضمّ إلينا». الخانات الفارغة لا تظهر.'),
+          form);
+      }
+
+      // Local dev only: saving a file makes the dev server reload every open page, which would end the
+      // session (the token lives only in memory). Skip that reload while someone is logged in.
+      if (import.meta.hot) {
+        import.meta.hot.on('vite:beforeFullReload', (payload: any) => {
+          if (token) payload.path = '/__dashboard-keeps-its-session__.html';
+        });
+      }
+
+      // Remove what the previous editor (Decap CMS) left in this browser, including its old login.
+      try {
+        for (const s of [localStorage, sessionStorage])
+          Object.keys(s).filter((k) => k.startsWith('decap-cms') || k.startsWith('netlify-cms') || k.startsWith('what-i')).forEach((k) => s.removeItem(k));
+      } catch { /* storage blocked: nothing to clean */ }
+
+      $<HTMLInputElement>('#login-form input[name=username]').focus();
+    </script>
+  </body>
+</html>

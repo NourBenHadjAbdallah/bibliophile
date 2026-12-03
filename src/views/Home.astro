@@ -1,0 +1,120 @@
+---
+import Base from '../layouts/Base.astro';
+import ArticleCard from '../components/ArticleCard.astro';
+import Carousel from '../components/Carousel.astro';
+import Feature from '../components/FeatureEvent.astro';
+import site from '../data/site.json';
+import { t, url, type Lang } from '../i18n';
+import { getArticles, getEvents, splitEvents, eventTitle, eventDate, PLACEHOLDER } from '../lib/content';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const ar = lang === 'ar';
+
+const articles = (await getArticles(lang)).slice(0, 3);
+const events = await getEvents();
+const { upcoming, past } = splitEvents(events);
+const candidates = upcoming.slice(0, 5);
+const last = past[0];
+const stripItems = [...events].reverse().map((e) => ({
+  src: e.data.cover || e.data.gallery[0] || PLACEHOLDER,
+  caption: `${eventDate(e, lang)} — ${eventTitle(e, lang)}`,
+  href: url(lang, `/events/${e.id}`),
+}));
+
+// Activity formats documented in the knowledge base (descriptions kept factual).
+const formats = ar
+  ? [
+      { k: 'أيام القراءة', v: 'لقاء شهري يقدّم فيه كلّ مشارك كتاباً قرأه، بأيّ لغة، في حوالي 15 دقيقة.' },
+      { k: 'لقاءات مع الكتّاب والمترجمين', v: 'حوارات مباشرة بين القرّاء وكتّاب ومترجمين حول أعمالهم.' },
+      { k: 'لقاءات شعرية', v: 'لقاءات حول الشعر، منها لقاءات مع شعراء من تونس وخارجها.' },
+      { k: 'حضور في معرض الكتاب', v: 'إدارة لقاءات أدبية في صالون سوسة الدولي للكتاب.' },
+    ]
+  : [
+      { k: 'Journées de lecture', v: 'Une rencontre mensuelle où chacun présente en 15 minutes environ un livre lu, dans n’importe quelle langue.' },
+      { k: 'Rencontres avec des auteurs et traducteurs', v: 'Des conversations directes entre lecteurs, écrivains et traducteurs.' },
+      { k: 'Rencontres poétiques', v: 'Des rencontres autour de la poésie, avec des poètes de Tunisie et d’ailleurs.' },
+      { k: 'Au Salon du livre', v: 'Animation de rencontres littéraires au Salon international du livre de Sousse.' },
+    ];
+---
+
+<Base lang={lang} path="/">
+  <section class="hero">
+    <div class="wrap">
+      <h1 class="display">{t(lang, 'hero_title')}</h1>
+      <p class="subtitle">{t(lang, 'hero_subtitle')}</p>
+      <div class="hero-grid">
+        <p>{t(lang, 'hero_text')}</p>
+        <div class="hero-actions">
+          <a class="btn" href={url(lang, '/events')}>{t(lang, 'hero_cta_events')}</a>
+          <a class="btn line" href={url(lang, '/join')}>{t(lang, 'hero_cta_join')}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="meta-row">
+      <span><span class="k">{t(lang, 'where')}:</span>{t(lang, 'meta_city')}</span>
+      <span>{t(lang, 'meta_formats')}</span>
+      <a class="link-caps" href={site.instagram} target="_blank" rel="noopener">Instagram <span class="arrow">↗</span></a>
+    </div>
+  </div>
+
+  {stripItems.length > 0 && (
+    <section style="padding-block: 1rem 0">
+      <Carousel items={stripItems} label={t(lang, 'nav_events')} />
+    </section>
+  )}
+
+  <section class="section">
+    <div class="wrap" data-next-candidates>
+      {candidates.map((e, i) => (
+        <article data-date={e.data.date.toISOString()} hidden={i > 0}>
+          <Feature event={e} lang={lang} label={t(lang, 'next_event')} dot />
+        </article>
+      ))}
+      <div data-none hidden={candidates.length > 0}>
+        {last ? (
+          <>
+            <Feature event={last} lang={lang} label={t(lang, 'last_event')} />
+            <p class="muted" style="margin-top:1rem;font-size:.9rem">{t(lang, 'no_upcoming')}</p>
+          </>
+        ) : <p class="empty">{t(lang, 'no_upcoming')}</p>}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 class="h2">{t(lang, 'formats_title')}</h2>
+        <a class="link-caps" href={url(lang, '/about')}>{t(lang, 'who_more')} <span class="arrow">↗</span></a>
+      </div>
+      <ol class="index-list">
+        {formats.map((f) => <li><strong>{f.k}</strong><span>{f.v}</span></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 class="h2">{t(lang, 'latest_articles')}</h2>
+        <a class="link-caps" href={url(lang, '/articles')}>{t(lang, 'all_articles')} <span class="arrow">↗</span></a>
+      </div>
+      {articles.length
+        ? <div class="grid">{articles.map((a) => <ArticleCard article={a} lang={lang} />)}</div>
+        : <p class="empty">{t(lang, 'no_articles')}</p>}
+    </div>
+  </section>
+
+  <section class="cta-band section">
+    <div class="wrap">
+      <h2 class="display">{t(lang, 'join_title')}</h2>
+      <p style="margin-top:1rem">{t(lang, 'join_intro')}</p>
+      <a class="big" href={site.instagram} target="_blank" rel="noopener"><bdi dir="ltr">@bibliophilessousse</bdi> <span class="arrow">↗</span></a>
+    </div>
+  </section>
+</Base>
+

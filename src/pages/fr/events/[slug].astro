@@ -1,0 +1,11 @@
+---
+import View from '../../../views/Event.astro';
+import { getEvents } from '../../../lib/content';
+
+export async function getStaticPaths() {
+  const list = await getEvents();
+  return list.map((event) => ({ params: { slug: event.id }, props: { event } }));
+}
+const { event } = Astro.props;
+---
+<View lang="fr" event={event} />

@@ -1,0 +1,66 @@
+---
+import { render } from 'astro:content';
+import { marked } from 'marked';
+import Base from '../layouts/Base.astro';
+import Notice from '../components/Notice.astro';
+import Carousel from '../components/Carousel.astro';
+import { t, url, type Lang } from '../i18n';
+import { eventTitle, eventSummary, eventLocation, eventGuests, eventPartners, eventDate, typeKey, type Event } from '../lib/content';
+
+interface Props { lang: Lang; event: Event }
+const { lang, event } = Astro.props;
+const d = event.data;
+const { Content } = await render(event);
+const frHtml = lang === 'fr' && d.description_fr ? await marked.parse(d.description_fr) : null;
+const title = eventTitle(event, lang);
+const guests = eventGuests(event, lang);
+const partners = eventPartners(event, lang);
+---
+
+<Base lang={lang} path={`/events/${event.id}`} title={title} description={eventSummary(event, lang)} image={d.cover ?? undefined}>
+  <article>
+    <header class="page-head">
+      <div class="wrap">
+        <a class="link-caps" href={url(lang, '/events')}><span aria-hidden="true">{lang === 'ar' ? '→' : '←'}</span> {t(lang, 'back_events')}</a>
+        <div style="margin-top:1.5rem"><span class="pill">{t(lang, typeKey(event))}</span></div>
+        <h1 class="display" style="font-size:clamp(2.2rem,6vw,4.75rem);margin-top:.75rem">{title}</h1>
+        {guests && <p class="subtitle" style="font-size:clamp(1.15rem,2.4vw,1.8rem)">{guests}</p>}
+      </div>
+    </header>
+    <div class="wrap">
+      <div class="meta-row">
+        <span><span class="k">{t(lang, 'where')}:</span>{eventLocation(event, lang) || t(lang, 'tba')}</span>
+        <span><span class="k">{t(lang, 'when')}:</span><time datetime={d.date.toISOString()}>{eventDate(event, lang)}</time></span>
+        {partners && <span><span class="k">{t(lang, 'partners')}:</span>{partners}</span>}
+      </div>
+      {d.cover && <img class="cover" src={d.cover} alt="" decoding="async" fetchpriority="high" width="1240" height="540" />}
+      <div class="split" style="padding-bottom:clamp(2rem,6vw,4rem)">
+        <aside>
+          <Notice show={d.sample} text={t(lang, 'sample_banner')} />
+          {d.sources.length > 0 && (
+            <div class="sources" style="margin-top:0">
+              <strong>{t(lang, 'sources')}</strong>
+              <ul>{d.sources.map((s) => <li><a href={s.url} target="_blank" rel="noopener">{s.label} ↗</a></li>)}</ul>
+            </div>
+          )}
+        </aside>
+        <div>
+          {frHtml
+            ? <div class="prose" set:html={frHtml} />
+            : (
+              <div class="prose" lang="ar" dir="rtl">
+                {lang === 'fr' && <p class="muted" lang="fr" dir="ltr"><em>{t(lang, 'translation_missing')}</em></p>}
+                <Content />
+              </div>
+            )}
+        </div>
+      </div>
+    </div>
+    {d.gallery.length > 0 && (
+      <section style="padding-bottom:clamp(3rem,7vw,5rem)">
+        <div class="wrap"><div class="sec-head"><h2 class="h2">{t(lang, 'photos')}</h2><span class="muted" style="font-size:.85rem">{t(lang, 'scroll_hint')}</span></div></div>
+        <Carousel wide items={d.gallery.map((src) => ({ src }))} label={t(lang, 'photos')} />
+      </section>
+    )}
+  </article>
+</Base>

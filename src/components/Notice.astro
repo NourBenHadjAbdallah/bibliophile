@@ -1,0 +1,5 @@
+---
+interface Props { show?: boolean; text: string }
+const { show = true, text } = Astro.props;
+---
+{show && <p class="notice" role="note">{text}</p>}

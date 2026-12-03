@@ -1,0 +1,20 @@
+---
+// Horizontal, swipeable image row with a progress bar (like gallery "installation views").
+interface Item { src: string; caption?: string; href?: string }
+interface Props { items: Item[]; wide?: boolean; label?: string }
+const { items, wide = false, label } = Astro.props;
+---
+<div data-carousel>
+  <div class:list={['strip', { wide }]} role="region" aria-label={label} tabindex="0">
+    {items.map((it) => {
+      const fig = (
+        <figure>
+          <img src={it.src} alt={it.caption || ''} loading="lazy" decoding="async" width="560" height="420" />
+          {it.caption && <figcaption>{it.caption}</figcaption>}
+        </figure>
+      );
+      return it.href ? <a href={it.href}>{fig}</a> : <a href={it.src} target="_blank" rel="noopener">{fig}</a>;
+    })}
+  </div>
+  <div class="wrap"><div class="progress"><span></span></div></div>
+</div>

@@ -1,0 +1,24 @@
+{
+  "name": "bibliophiles-sousse-site",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "add-user": "node scripts/add-user.mjs"
+  },
+  "dependencies": {
+    "@astrojs/netlify": "^6.6.5",
+    "@fontsource/amiri": "^5.3.0",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
+    "astro": "^5.18.2",
+    "bcryptjs": "^3.0.3",
+    "jose": "^6.2.19",
+    "js-yaml": "^5.5.0",
+    "marked": "^18.4.0"
+  },
+  "engines": {
+    "node": ">=20.3"
+  }
+}

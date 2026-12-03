@@ -1,0 +1,21 @@
+---
+import { url, t, type Lang } from '../i18n';
+import { PLACEHOLDER, eventTitle, eventLocation, eventGuests, eventDate, typeKey, type Event } from '../lib/content';
+
+interface Props { event: Event; lang: Lang; label: string; dot?: boolean }
+const { event, lang, label, dot = false } = Astro.props;
+const d = event.data;
+const href = url(lang, `/events/${event.id}`);
+const guests = eventGuests(event, lang);
+---
+<div class="feature-title">
+  <span class:list={['pill', { dot }]}>{label}</span>
+  <h2 class="display" style="font-size:clamp(2rem,5.5vw,4.25rem)"><a href={href}>{eventTitle(event, lang)}</a></h2>
+  <p class="subtitle" style="font-size:clamp(1.15rem,2.4vw,1.8rem)">{guests || t(lang, typeKey(event))}</p>
+</div>
+<div class="meta-row">
+  <span><span class="k">{t(lang, 'where')}:</span>{eventLocation(event, lang) || t(lang, 'tba')}</span>
+  <span><span class="k">{t(lang, 'when')}:</span><time datetime={d.date.toISOString()}>{eventDate(event, lang)}</time></span>
+  <a class="link-caps" href={href}>{t(lang, 'details')} <span class="arrow">↗</span></a>
+</div>
+<a href={href} tabindex="-1" aria-hidden="true"><img class="feature-img" src={d.cover || d.gallery[0] || PLACEHOLDER} alt="" width="1240" height="530" loading="lazy" decoding="async" /></a>

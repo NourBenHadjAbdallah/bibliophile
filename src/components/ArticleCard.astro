@@ -1,0 +1,18 @@
+---
+import { formatDate, url, t, type Lang } from '../i18n';
+import { PLACEHOLDER, type Article } from '../lib/content';
+
+interface Props { article: Article; lang: Lang }
+const { article, lang } = Astro.props;
+const d = article.data;
+---
+
+<article class="post" lang={d.lang} dir={d.lang === 'ar' ? 'rtl' : 'ltr'}>
+  <img src={d.cover || PLACEHOLDER} alt="" loading="lazy" decoding="async" width="640" height="480" />
+  <div class="meta">
+    <time datetime={d.date.toISOString()}>{formatDate(lang, d.date)}</time>
+    {d.author && <span>{t(lang, 'by')} {d.author}</span>}
+  </div>
+  <h3><a href={url(lang, `/articles/${article.id}`)}>{d.title}</a></h3>
+  {d.excerpt && <p>{d.excerpt}</p>}
+</article>

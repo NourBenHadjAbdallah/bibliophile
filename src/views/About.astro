@@ -1,0 +1,34 @@
+---
+import { getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Notice from '../components/Notice.astro';
+import { t, url, type Lang } from '../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const page = await getEntry('pages', `about-${lang}`);
+const { Content } = await render(page);
+const pendingText = lang === 'ar'
+  ? 'نصّ مقترح مبنيّ على مصادر منشورة — في انتظار الصيغة المعتمدة من الجمعية.'
+  : "Texte proposé à partir de sources publiées — en attente de la version validée par l'association.";
+---
+
+<Base lang={lang} path="/about" title={page.data.title}>
+  <header class="page-head">
+    <div class="wrap">
+      <h1 class="display">{page.data.title}</h1>
+      <p class="subtitle">{t(lang, 'siteName')}{lang === 'ar' ? ' — ' + t(lang, 'siteLatin') : ''}</p>
+    </div>
+  </header>
+  <section class="section" style="padding-top:1rem">
+    <div class="wrap split" style="border-top:1px solid var(--rule-strong);padding-top:2rem">
+      <aside>
+        <img src="/logo.png" alt="" width="140" height="140" style="width:140px;margin-bottom:1.5rem" />
+        <Notice show={page.data.pending} text={pendingText} />
+        <Notice show={page.data.sample} text={t(lang, 'sample_banner')} />
+        <a class="btn" href={url(lang, '/join')}>{t(lang, 'nav_join')}</a>
+      </aside>
+      <div class="prose"><Content /></div>
+    </div>
+  </section>
+</Base>

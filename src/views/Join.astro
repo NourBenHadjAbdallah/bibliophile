@@ -1,0 +1,38 @@
+---
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+import { t, type Lang } from '../i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const fr = lang === 'fr';
+const note = fr ? site.meeting_note_fr : site.meeting_note_ar;
+---
+
+<Base lang={lang} path="/join" title={t(lang, 'join_title')} description={t(lang, 'join_intro')}>
+  <section class="cta-band section">
+    <div class="wrap">
+      <h1 class="display">{t(lang, 'join_title')}</h1>
+      <p style="margin-top:1.25rem">{t(lang, 'join_intro')}</p>
+      {note && <p>{note}</p>}
+      <a class="big" href={site.instagram} target="_blank" rel="noopener">{t(lang, 'instagram_cta')} · <bdi dir="ltr">@bibliophilessousse</bdi> <span class="arrow">↗</span></a>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap split">
+      <aside><h2 class="h2">{t(lang, 'contact_title')}</h2></aside>
+      <div>
+        <dl class="contact-rows">
+          <div><dt>Instagram</dt><dd><a href={site.instagram} target="_blank" rel="noopener"><bdi dir="ltr">@bibliophilessousse</bdi> ↗</a></dd></div>
+          {site.email && <div><dt>{t(lang, 'email')}</dt><dd><a href={`mailto:${site.email}`}>{site.email}</a></dd></div>}
+          {site.phone && <div><dt>{t(lang, 'phone')}</dt><dd><a href={`tel:${site.phone}`} dir="ltr">{site.phone}</a></dd></div>}
+          {site.facebook && <div><dt>Facebook</dt><dd><a href={site.facebook} target="_blank" rel="noopener">Facebook ↗</a></dd></div>}
+          <div><dt>{t(lang, 'where')}</dt><dd>{fr ? site.address_fr : site.address_ar}</dd></div>
+        </dl>
+        <p class="muted" style="margin-top:1.25rem;font-size:.92rem">
+          {fr ? "Le moyen le plus rapide pour joindre l'association est un message privé sur Instagram." : 'أسرع طريقة للتواصل مع الجمعية هي رسالة خاصة على إنستغرام.'}
+        </p>
+      </div>
+    </div>
+  </section>
+</Base>

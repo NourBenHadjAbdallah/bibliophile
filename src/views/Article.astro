@@ -1,0 +1,36 @@
+---
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Notice from '../components/Notice.astro';
+import { t, url, formatDate, type Lang } from '../i18n';
+import type { Article } from '../lib/content';
+
+interface Props { lang: Lang; article: Article }
+const { lang, article } = Astro.props;
+const d = article.data;
+const { Content } = await render(article);
+---
+
+<Base lang={lang} path={`/articles/${article.id}`} altPath="/articles" title={d.title} description={d.excerpt} image={d.cover ?? undefined}>
+  <article>
+    <header class="page-head">
+      <div class="wrap">
+        <a class="link-caps" href={url(lang, '/articles')}><span aria-hidden="true">{lang === 'ar' ? '→' : '←'}</span> {t(lang, 'back_articles')}</a>
+        <h1 class="display" style="font-size:clamp(2.2rem,6vw,4.5rem);margin-top:1.5rem">{d.title}</h1>
+        {d.excerpt && <p class="subtitle" style="font-size:clamp(1.15rem,2.4vw,1.7rem)">{d.excerpt}</p>}
+      </div>
+    </header>
+    <div class="wrap">
+      <div class="meta-row">
+        <span>{d.author && <><span class="k">{t(lang, 'by')}</span>{d.author}</>}</span>
+        <time datetime={d.date.toISOString()}>{formatDate(lang, d.date)}</time>
+        <span style="display:flex;gap:.4rem;flex-wrap:wrap">{d.tags.map((tag) => <span class="pill">{tag}</span>)}</span>
+      </div>
+      {d.cover && <img class="cover" src={d.cover} alt="" decoding="async" fetchpriority="high" width="1240" height="540" />}
+      <div class="split section" style="padding-top:1rem">
+        <aside><Notice show={d.sample} text={t(lang, 'sample_banner')} /></aside>
+        <div class="prose" lang={d.lang} dir={d.lang === 'ar' ? 'rtl' : 'ltr'}><Content /></div>
+      </div>
+    </div>
+  </article>
+</Base>

@@ -1,0 +1,173 @@
+---
+import '@fontsource/amiri/400.css';
+import '@fontsource/amiri/400-italic.css';
+import '@fontsource/ibm-plex-sans-arabic/300.css';
+import '@fontsource/ibm-plex-sans-arabic/400.css';
+import '@fontsource/ibm-plex-sans-arabic/500.css';
+import '@fontsource/ibm-plex-sans-arabic/600.css';
+import '../styles/global.css';
+import site from '../data/site.json';
+import { t, url, dir, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+  title?: string;
+  description?: string;
+  /** Path of this page without the language prefix, e.g. "/articles". */
+  path: string;
+  /** Where the language switch should go (defaults to the same path in the other language). */
+  altPath?: string;
+  image?: string;
+}
+
+const { lang, title, description, path, altPath, image } = Astro.props;
+const other: Lang = lang === 'ar' ? 'fr' : 'ar';
+const fullTitle = title ? `${title} — ${t(lang, 'siteName')}` : `${t(lang, 'siteName')} — ${t(lang, 'siteLatin')}`;
+const desc = description || t(lang, 'hero_text');
+
+const nav = [
+  { href: '/', key: 'nav_home' },
+  { href: '/events', key: 'nav_events' },
+  { href: '/articles', key: 'nav_articles' },
+  { href: '/about', key: 'nav_about' },
+  { href: '/join', key: 'nav_join' },
+] as const;
+const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+const ogImage = new URL(image || '/og-default.svg', Astro.site).href;
+---
+
+<!doctype html>
+<html lang={lang} dir={dir(lang)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={desc} />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    {lang === 'ar' && <link rel="preload" href="/fonts/DINNextLTArabic-Bold.woff2" as="font" type="font/woff2" crossorigin />}
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" hreflang={lang} href={url(lang, path)} />
+    <link rel="alternate" hreflang={other} href={url(other, altPath ?? path)} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content={lang === 'ar' ? 'ar_TN' : 'fr_TN'} />
+    <meta name="theme-color" content="#f5f0e6" />
+    <noscript><style>.nav { display: flex !important; position: static !important; }</style></noscript>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href={url(lang, '/')}>
+          <img src="/logo.png" alt="" width="42" height="42" />
+          <span class="brand-name">
+            {t(lang, 'siteName')}
+            <span class="brand-sub">{t(lang, 'siteLatin')}</span>
+          </span>
+        </a>
+        <div class="nav-wrap">
+          <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="site-nav">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 17h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            {t(lang, 'menu')}
+          </button>
+          <nav class="nav" id="site-nav" aria-label={t(lang, 'menu')}>
+            {nav.map((n) => (
+              <a href={url(lang, n.href)} aria-current={isActive(n.href) ? 'page' : undefined}>{t(lang, n.key)}</a>
+            ))}
+            <a class="lang" href={url(other, altPath ?? path)} lang={other} hreflang={other}>{t(lang, 'otherLang')}</a>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="footer-top">
+          <div class="footer-brand">
+            <img src="/logo.png" alt="" width="64" height="64" />
+            <p class="footer-name">{t(lang, 'siteName')}<small>{t(lang, 'siteLatin')}</small></p>
+          </div>
+          <div class="footer-cols">
+            <div>
+              <h3>{t(lang, 'menu')}</h3>
+              <ul>{nav.map((n) => <li><a href={url(lang, n.href)}>{t(lang, n.key)}</a></li>)}</ul>
+            </div>
+            <div>
+              <h3>{t(lang, 'contact_title')}</h3>
+              <ul>
+                <li><a href={site.instagram} target="_blank" rel="noopener">Instagram ↗</a></li>
+                {site.email && <li><a href={`mailto:${site.email}`}>{site.email}</a></li>}
+                {site.facebook && <li><a href={site.facebook} target="_blank" rel="noopener">Facebook ↗</a></li>}
+                <li>{lang === 'fr' ? site.address_fr : site.address_ar}</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>© {new Date().getFullYear()} {t(lang, 'footer_rights')}</span>
+          <a href="/admin/" rel="nofollow">{t(lang, 'editors')}</a>
+        </div>
+      </div>
+    </footer>
+
+    <script is:inline>
+      (function () {
+        // Mobile menu toggle.
+        var wrap = document.querySelector('.nav-wrap');
+        var btn = wrap && wrap.querySelector('.menu-toggle');
+        if (btn) btn.addEventListener('click', function () {
+          var open = wrap.classList.toggle('open');
+          btn.setAttribute('aria-expanded', String(open));
+        });
+
+        // Events are sorted into upcoming/past when the site is published. This re-checks
+        // with today's date, so a finished event moves to the archive even without republishing.
+        var now = Date.now();
+        var up = document.getElementById('upcoming-list');
+        var past = document.getElementById('past-list');
+        if (up && past) {
+          Array.prototype.slice.call(up.querySelectorAll('[data-date]')).forEach(function (el) {
+            if (Date.parse(el.dataset.date) < now) past.prepend(el);
+          });
+          document.querySelectorAll('[data-empty-for]').forEach(function (msg) {
+            var list = document.getElementById(msg.dataset.emptyFor);
+            msg.hidden = !!(list && list.querySelector('[data-date]'));
+          });
+        }
+        // Home: show the first upcoming event, otherwise the "last event" block.
+        var next = document.querySelector('[data-next-candidates]');
+        if (next) {
+          var shown = false;
+          next.querySelectorAll('[data-date]').forEach(function (el) {
+            var ok = !shown && Date.parse(el.dataset.date) >= now;
+            el.hidden = !ok;
+            if (ok) shown = true;
+          });
+          var none = next.querySelector('[data-none]');
+          if (none) none.hidden = shown;
+        }
+
+        // Carousels: progress bar follows the scroll position.
+        document.querySelectorAll('[data-carousel]').forEach(function (box) {
+          var strip = box.querySelector('.strip');
+          var bar = box.querySelector('.progress span');
+          if (!strip || !bar) return;
+          function update() {
+            var max = strip.scrollWidth - strip.clientWidth;
+            var ratio = strip.clientWidth / strip.scrollWidth;
+            var pos = max > 0 ? Math.abs(strip.scrollLeft) / max : 1;
+            bar.style.width = Math.max(ratio, pos) * 100 + '%';
+            box.querySelector('.progress').hidden = max <= 0;
+          }
+          strip.addEventListener('scroll', update, { passive: true });
+          window.addEventListener('resize', update);
+          update();
+        });
+      })();
+    </script>
+  </body>
+</html>

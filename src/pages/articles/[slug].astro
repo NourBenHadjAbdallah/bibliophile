@@ -1,0 +1,11 @@
+---
+import View from '../../views/Article.astro';
+import { getArticles } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const list = await getArticles('ar');
+  return list.map((article) => ({ params: { slug: article.id }, props: { article } }));
+}
+const { article } = Astro.props;
+---
+<View lang="ar" article={article} />

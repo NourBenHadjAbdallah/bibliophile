@@ -1,0 +1,27 @@
+---
+import Base from '../layouts/Base.astro';
+import ArticleCard from '../components/ArticleCard.astro';
+import { t, type Lang } from '../i18n';
+import { getArticles } from '../lib/content';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const articles = await getArticles(lang);
+---
+
+<Base lang={lang} path="/articles" title={t(lang, 'nav_articles')} description={t(lang, 'articles_intro')}>
+  <header class="page-head">
+    <div class="wrap">
+      <h1 class="display">{t(lang, 'nav_articles')}</h1>
+      <p class="lead">{t(lang, 'articles_intro')}</p>
+    </div>
+  </header>
+  <section class="section" style="padding-top:1rem">
+    <div class="wrap">
+      <div class="meta-row" style="margin-bottom:2rem"><span class="muted">{articles.length} {lang === 'ar' ? 'مقال' : articles.length > 1 ? 'articles' : 'article'}</span></div>
+      {articles.length
+        ? <div class="grid">{articles.map((a) => <ArticleCard article={a} lang={lang} />)}</div>
+        : <p class="empty">{t(lang, 'no_articles')}</p>}
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,39 @@
+---
+import Base from '../layouts/Base.astro';
+import EventRow from '../components/EventRow.astro';
+import { t, type Lang } from '../i18n';
+import { getEvents, splitEvents } from '../lib/content';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const { upcoming, past } = splitEvents(await getEvents());
+---
+
+<Base lang={lang} path="/events" title={t(lang, 'nav_events')} description={t(lang, 'events_intro')}>
+  <header class="page-head">
+    <div class="wrap">
+      <h1 class="display">{t(lang, 'nav_events')}</h1>
+      <p class="lead">{t(lang, 'events_intro')}</p>
+    </div>
+  </header>
+
+  <section class="section" style="padding-top:1rem">
+    <div class="wrap">
+      <div class="sec-head" style="border:0;margin-bottom:.5rem"><h2 class="h2">{t(lang, 'upcoming')}</h2></div>
+      <div class="rows" id="upcoming-list">
+        {upcoming.map((e) => <EventRow event={e} lang={lang} />)}
+      </div>
+      <p class="empty" data-empty-for="upcoming-list" hidden={upcoming.length > 0}>{t(lang, 'no_upcoming')}</p>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap">
+      <div class="sec-head" style="border:0;margin-bottom:.5rem"><h2 class="h2">{t(lang, 'past')}</h2></div>
+      <div class="rows" id="past-list">
+        {past.map((e) => <EventRow event={e} lang={lang} />)}
+      </div>
+      <p class="empty" data-empty-for="past-list" hidden={past.length > 0}>{t(lang, 'no_past')}</p>
+    </div>
+  </section>
+</Base>
